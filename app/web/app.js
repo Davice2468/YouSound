@@ -1328,14 +1328,14 @@ function setExpanded(open,tab=state.playerTab){
    view.hidden=open;
    playerTransition=[];
  };
- if(document.body.classList.contains('reduce-motion')){finish();return}
+ if(document.body.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
  view.hidden=false;
  expanded.hidden=false;
  const pageUp={opacity:1,transform:'translateY(0) scale(1)'};
- const pageBack={opacity:.25,transform:'translateY(-30px) scale(.95)'};
+ const pageBack={opacity:.25,transform:'translateY(-8px)'};
  const playerUp={opacity:1,transform:'translateY(0) scale(1)'};
- const playerDown={opacity:0,transform:'translateY(35%) scale(.91)'};
- const timing={duration:open?480:400,easing:'cubic-bezier(.22,.78,.23,1)',fill:'both'};
+ const playerDown={opacity:0,transform:'translateY(10px)'};
+ const timing={duration:open?195:155,easing:'cubic-bezier(.22,.78,.23,1)',fill:'both'};
  const transitions=[
    view.animate([liveFrames[0]||(open?pageUp:pageBack),open?pageBack:pageUp],timing),
    expanded.animate([liveFrames[1]||(open?playerDown:playerUp),open?playerUp:playerDown],timing)
@@ -1699,4 +1699,3 @@ let started=false;
 function startOnce(){if(started)return;started=true;start()}
 window.addEventListener('pywebviewready',startOnce);
 if(browserMode||window.pywebview?.api)startOnce();
-
