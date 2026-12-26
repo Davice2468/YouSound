@@ -1,0 +1,30 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aurora Music</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="ambient" id="ambient"></div><div class="shell">
+<aside class="rail"><div class="brand"><span class="brand-icon">✦</span><div>Aurora <span>Music</span></div></div>
+<div class="nav" id="nav"><button data-page="home" class="selected"><span>⌂</span> Startseite</button><button data-page="search"><span>⌕</span> Suchen</button><button data-page="library"><span>▤</span> Bibliothek</button><button data-page="queue"><span>≡</span> Warteschlange</button></div>
+<div class="rail-sub"><div class="sub-head">DEINE PLAYLISTS <button id="refreshLists" title="Aktualisieren">↻</button></div><div id="playlistNav" class="playlist-nav"><div class="hint">Verbinde dein Konto für deine Playlists.</div></div></div>
+<div class="rail-bottom"><button id="settingsBtn" class="rail-action"><span>⚙</span> Einstellungen</button><button id="authBtn" class="rail-action"><span>◉</span> Konto verbinden</button></div></aside>
+<main class="main"><header class="topbar"><div class="history"><button id="backBtn" title="Zurück">‹</button><button id="forwardBtn" title="Vorwärts">›</button></div><div class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Was möchtest du hören?" autocomplete="off"><kbd>Strg K</kbd></div><button class="avatar" id="avatar" title="Konto">✦</button></header><div id="view" class="view" tabindex="-1"></div></main>
+<section class="player" id="player"><div class="playing"><button id="expandPlayer" class="cover-open" aria-label="Großen Player öffnen" title="Großen Player öffnen"><img id="playerCover" src="cover-placeholder.svg" alt=""></button><div class="playing-info"><strong id="playerTitle">Noch keine Wiedergabe</strong><span id="playerArtist">Suche nach einem Song</span></div><button id="likeBtn" title="Favorit">♡</button></div>
+<div class="center-controls"><div class="controls"><button id="shuffleBtn" title="Zufall">⤨</button><button id="previousBtn" title="Vorheriger Titel">⏮</button><button id="playBtn" class="play-main" title="Wiedergabe">▶</button><button id="nextBtn" title="Nächster Titel">⏭</button><button id="repeatBtn" title="Wiederholen: aus" aria-label="Wiederholen: aus">↻</button></div><div class="progress"><span id="currentTime">0:00</span><input id="seek" aria-label="Wiedergabeposition" type="range" min="0" max="1000" value="0"><span id="totalTime">0:00</span></div></div>
+<div class="player-right"><button id="lyricsBtn" title="Songtext">♫</button><button id="queueBtn" title="Warteschlange">☷</button><button id="muteBtn" title="Stumm">◖))</button><input id="volume" aria-label="Lautstärke" type="range" min="0" max="100" value="75"></div></section>
+</div><dialog id="expandedPlayer" class="expanded-player" aria-label="Großer Musikplayer">
+  <div class="expanded-surface"><div class="expanded-top"><span>✦ &nbsp; AURORA MUSIC</span><button id="collapsePlayer" aria-label="Großen Player schließen">⌄</button></div>
+  <div class="expanded-content"><div class="expanded-art-wrap"><img id="expandedArt" src="cover-placeholder.svg" alt="" class="expanded-art"></div>
+  <div class="expanded-info"><div class="eyebrow">JETZT LÄUFT</div><h1 id="expandedTitle">Noch keine Wiedergabe</h1><p id="expandedArtist">Entdecke deinen nächsten Lieblingssong</p>
+  <div class="expanded-progress"><div class="expanded-times"><span id="expandedTime">0:00</span><span id="expandedDuration">0:00</span></div><input id="expandedSeek" type="range" min="0" max="1000" value="0" aria-label="Wiedergabeposition"></div>
+  <div class="expanded-actions"><button id="expandedPrevious" aria-label="Vorheriger Titel">⏮</button><button id="expandedPlay" class="expanded-play" aria-label="Wiedergabe">▶</button><button id="expandedNext" aria-label="Nächster Titel">⏭</button></div>
+  <p class="expanded-tip">Leertaste pausiert · Esc schließt</p></div></div></div></dialog><audio id="audio" preload="none"></audio><div id="toastHost" class="toast-host" role="status"></div>
+<dialog id="modal" class="modal-backdrop" aria-labelledby="modalTitle"><div class="modal"><div class="modal-top"><h2 id="modalTitle">Einstellungen</h2><button id="closeModal" type="button" aria-label="Dialog schließen" title="Schließen" autofocus>×</button></div><div id="modalBody"></div></div></dialog>
+<script src="virtual-list.js"></script><script src="playback-logic.js"></script><script src="ui.js"></script><script>
+const reply=(id,value)=>{setTimeout(()=>auroraReceive({kind:'response',data:{id,value,ok:true}}),50);return {queued:true}};
+const tracks=[{id:'12345678901',title:'Nachtfahrt',artist:'Studio Nord',album:'Lichter',duration:210},{id:'12345678902',title:'Spätschicht',artist:'Studio Nord',album:'Lichter',duration:244}];
+const playlists=[{id:'demo',title:'Meine Studio-Playlist',count:2,tracks,owned:true}];
+window.pywebview={api:{
+initial:()=>({settings:JSON.parse(localStorage.getItem('previewSettings')||'{}'),authenticated:true}),
+save_settings:settings=>localStorage.setItem('previewSettings',JSON.stringify(settings)),
+auth_status:id=>reply(id,{authenticated:true,account:{name:'Testkonto'}}),
+home:id=>reply(id,[{title:'Empfohlen',tracks}]),playlists:id=>reply(id,playlists),playlist:id=>reply(id,playlists[0]),
+search:id=>reply(id,tracks)
+}};
+</script><script src="app.js"></script></body></html>
