@@ -21,7 +21,7 @@ Object.assign(PALETTES, {
   '#8b5cf6':['Violett kräftig','#ceb8ff','#fbf8ff'],
   '#2cbd59':['Signalgrün','#9be1a5','#06180d']
 });
-const DEFAULT_ACCENT='#bba9ff';
+const DEFAULT_ACCENT='#2cbd59';
 const ICONS={
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   back:'<path d="m15 18-6-6 6-6"/>',

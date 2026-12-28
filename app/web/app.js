@@ -6,6 +6,7 @@ let virtualTracks=null, playerTransition=[], playlistMutation=false, libraryGene
 let discoveryGeneration=0,discoverySeed='',discoveryTracks=[];
 let account=null, sessionPresent=false, checkingSession=true;
 let streamRetryCount=0;
+let playbackTiming=null;
 let lastAudioPosition=0, resumeWatchdog=null;
 let manualPause=false;
 let accountPlaySeconds=0,lastPlaybackClock=0,historyReported=false,historyGeneration=0,offlineGeneration=0;
@@ -924,6 +925,7 @@ function localAudioUrl(url){
 }
 function applyStreamResult(result,nonce,resumeAt=0){
  if(nonce!==state.playbackNonce)return;
+ if(playbackTiming?.nonce===nonce)playbackTiming.resolved=performance.now();
  if(!PlaybackLogic.playableUrl(result?.url)){
    logIssue('stream-invalid-url','No playable audio URL',state.currentTrack?.id);
    state.loadingStream=false;updatePlaybackControls();toast('Dieser Titel ist gerade nicht verfügbar.');return;
@@ -985,7 +987,7 @@ function requestStream(videoId,nonce,resumeAt=0){
    logIssue('stream-resolution-attempt-'+(attempt+1),err,videoId);
    // Format missing or region/rights restriction will not improve with
    // another identical lookup; don't freeze the player with 3 long requests.
-   const premium=err.message?.startsWith('YouTube verlangt für diesen Titel Music Premium.');
+   const premium=/^YouTube (?:verlangt|meldet).*Music Premium/.test(err.message||'');
    const terminal=premium||/private video|copyright|region|nicht verfügbar/i.test(err.message||'');
    if(!terminal&&retryCurrentStream(resumeAt))return;
    state.loadingStream=false;updatePlaybackControls();
@@ -1023,6 +1025,7 @@ function playTrack(tracks,index){
  }
  state.index=index;
  const t=state.currentTrack=state.queue[index];
+ playbackTiming={nonce,id:t.id,started:performance.now(),resolved:null};
  preloadingId='';
  if(t.__auroraNext)delete t.__auroraNext;
  const history=Array.isArray(state.settings.listeningHistory)?state.settings.listeningHistory:[];
@@ -1102,6 +1105,15 @@ function nextTrack(shift=1,auto=false){
  playTrack(state.queue,n);
 }
 audio.onplay=()=>{state.playing=true;lastPlaybackClock=0;updatePlaybackControls()};
+audio.addEventListener('playing',()=>{
+ const timing=playbackTiming;
+ if(!timing||timing.nonce!==state.playbackNonce||timing.resolved===null)return;
+ playbackTiming=null;
+ const now=performance.now();
+ const lookup=Math.round(timing.resolved-timing.started);
+ const player=Math.round(now-timing.resolved);
+ Promise.resolve(api('log_client_issue','playback-timing',`lookup_ms=${lookup} player_ms=${player} total_ms=${lookup+player} retries=${streamRetryCount}`,timing.id)).catch(()=>{});
+});
 audio.onpause=()=>{state.playing=false;lastPlaybackClock=0;updatePlaybackControls()};
 audio.ontimeupdate=()=>{
  if(!state.loadingStream&&!audio.error&&Number.isFinite(audio.currentTime))lastAudioPosition=audio.currentTime;
@@ -1424,6 +1436,23 @@ function updateProgress(){
  $('#seek').style.setProperty('--seek-percent',`${Math.max(0,Math.min(100,pos/10))}%`);
  highlightLyrics();
 }
+function updateBufferedRanges(){
+ const bar=$('#bufferedRanges');
+ const duration=PlaybackLogic.validDuration(audio.duration);
+ const segments=document.createDocumentFragment();
+ if(duration){
+   for(let index=0;index<audio.buffered.length;index++){
+     const start=Math.max(0,Math.min(1,audio.buffered.start(index)/duration));
+     const end=Math.max(start,Math.min(1,audio.buffered.end(index)/duration));
+     const segment=document.createElement('span');
+     segment.style.left=`${start*100}%`;
+     segment.style.width=`${(end-start)*100}%`;
+     segments.append(segment);
+   }
+ }
+ bar.replaceChildren(segments);
+}
+for(const event of ['progress','durationchange','emptied','loadedmetadata'])audio.addEventListener(event,updateBufferedRanges);
 function setAccount(info){
  account=info||null;
  const label=checkingSession?'Konto wird geprüft …':account?.name||(sessionPresent?'Gespeicherte Sitzung':'Konto verbinden');

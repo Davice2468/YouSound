@@ -255,13 +255,18 @@ def resolve_audio_format(ydl, video_id):
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
-    info = ydl.extract_info('https://www.youtube.com/watch?v=' + video_id, download=False)
+    started = time.monotonic()
+    try:
+        info = ydl.extract_info('https://www.youtube.com/watch?v=' + video_id, download=False)
+    finally:
+        LOGGER.info('Audio format lookup track=%s elapsed_ms=%d', video_id, round((time.monotonic() - started) * 1000))
     if not info:
         raise ValueError('Kein Audiostream gefunden.')
     url = info.get('url') or ''
     host = (urlsplit(url).hostname or '').lower()
     if host == 'googlevideo.com' or host.endswith('.googlevideo.com'):
         request = Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Range': 'bytes=0-0'})
+        started = time.monotonic()
         try:
             with urlopen(request, timeout=5):
                 pass
@@ -273,6 +278,8 @@ def resolve_audio_format(ydl, video_id):
         except OSError:
             # A transient probe failure does not establish that playback will fail.
             pass
+        finally:
+            LOGGER.info('Audio availability check track=%s elapsed_ms=%d', video_id, round((time.monotonic() - started) * 1000))
     return info
 
 
@@ -999,26 +1006,31 @@ class Bridge:
                 opts['js_runtimes'] = audio_js_runtimes()
                 if not opts['js_runtimes']:
                     LOGGER.info('No Deno/Node runtime detected for track=%s', ident)
-                try:
-                    with yt_dlp.YoutubeDL(opts) as ydl:
-                        info = resolve_audio_format(ydl, ident)
-                except Exception as first_error:
-                    if not AUTH.exists():
-                        if 'only available to Music Premium members' in str(first_error):
-                            raise ValueError('YouTube verlangt für diesen Titel Music Premium.') from first_error
-                        raise RuntimeError('Audiostream konnte nicht geöffnet werden: ' +
-                                           str(first_error)) from first_error
+                # When a browser session is available, try it first. Premium
+                # tracks otherwise require two complete extractor round trips.
+                info = None
+                authenticated_error = None
+                if AUTH.exists():
                     with tempfile.TemporaryDirectory(prefix='aurora-stream-') as directory:
-                        cookie_path = Path(directory) / 'youtube-cookies.txt'
-                        browser_cookiefile(json.loads(AUTH.read_text('utf8')), cookie_path)
                         try:
+                            cookie_path = Path(directory) / 'youtube-cookies.txt'
+                            browser_cookiefile(json.loads(AUTH.read_text('utf8')), cookie_path)
                             with yt_dlp.YoutubeDL({**opts, 'cookiefile': str(cookie_path)}) as ydl:
                                 info = resolve_audio_format(ydl, ident)
-                        except Exception as second_error:
-                            if 'only available to Music Premium members' in str(second_error):
-                                raise ValueError('YouTube verlangt für diesen Titel Music Premium. Die verbundene Sitzung hat keinen Zugriff.') from second_error
-                            raise RuntimeError('YouTube hat den Audiostream abgelehnt: ' +
-                                               str(second_error)) from second_error
+                            LOGGER.info('Audio authenticated lookup succeeded track=%s', ident)
+                        except Exception as error:
+                            authenticated_error = error
+                            LOGGER.info('Audio authenticated lookup failed track=%s type=%s', ident, type(error).__name__)
+                try:
+                    if info is None:
+                        with yt_dlp.YoutubeDL(opts) as ydl:
+                            info = resolve_audio_format(ydl, ident)
+                except Exception as first_error:
+                    LOGGER.info('Audio anonymous lookup failed track=%s type=%s', ident, type(first_error).__name__)
+                    if ('only available to Music Premium members' in str(first_error)
+                            or 'only available to Music Premium members' in str(authenticated_error)):
+                        raise ValueError('YouTube meldet, dass dieser Titel Music Premium benötigt. Prüfe, ob das verbundene Konto Premium hat und die Anmeldung noch gültig ist.') from first_error
+                    raise RuntimeError('Audiostream konnte nicht geöffnet werden: ' + str(first_error)) from first_error
                 if not info:
                     raise ValueError('Kein Audiostream gefunden.')
                 url = info.get('url') if urlsplit(info.get('url') or '').scheme in ('https', 'http') else None
@@ -1464,7 +1476,8 @@ def _make_local_http_server(audio_token=None):
                         self.send_header('X-Content-Type-Options', 'nosniff')
                         self.end_headers()
                         while True:
-                            chunk = response.read(128 * 1024)
+                            # read1 returns available data without waiting to fill the whole buffer.
+                            chunk = response.read1(32 * 1024)
                             if not chunk: break
                             self.wfile.write(chunk)
                 except (BrokenPipeError, ConnectionResetError):
