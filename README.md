@@ -1,4 +1,4 @@
-# YouSound 1.3.4 für Windows
+# YouSound 1.3.5 für Windows
 
 Eigenständiger Desktop-Client für YouTube Music mit lokaler Oberfläche, Bibliothek, Wiedergabewarteschlange und Songtexten.
 

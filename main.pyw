@@ -7,6 +7,9 @@ from pathlib import Path
 
 if __name__ == '__main__':
     try:
+        if os.name == 'nt':
+            from ctypes import windll
+            windll.shell32.SetCurrentProcessExplicitAppUserModelID('YouSound.Desktop.Player')
         if os.name == 'nt' and not getattr(sys, 'frozen', False):
             venv = Path(__file__).resolve().parent / '.venv'
             pythonw = venv / 'Scripts' / 'pythonw.exe'

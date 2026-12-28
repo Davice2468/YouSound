@@ -14,17 +14,17 @@ if '--icon' in sys.argv:
     image.save(target, sizes=[(16,16), (24,24), (32,32), (48,48), (64,64), (128,128), (256,256)])
     version = Path('build/YouSound.version')
     version.write_text("""VSVersionInfo(
-  ffi=FixedFileInfo(filevers=(1, 3, 4, 0), prodvers=(1, 3, 4, 0),
+  ffi=FixedFileInfo(filevers=(1, 3, 5, 0), prodvers=(1, 3, 5, 0),
     mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040704B0', [
     StringStruct('CompanyName', 'YouSound'),
     StringStruct('FileDescription', 'YouSound für Windows'),
-    StringStruct('FileVersion', '1.3.4'),
+    StringStruct('FileVersion', '1.3.5'),
     StringStruct('InternalName', 'YouSound'),
     StringStruct('LegalCopyright', 'Copyright © 2026 YouSound'),
     StringStruct('OriginalFilename', 'YouSound.exe'),
     StringStruct('ProductName', 'YouSound'),
-    StringStruct('ProductVersion', '1.3.4')
+    StringStruct('ProductVersion', '1.3.5')
   ])]), VarFileInfo([VarStruct('Translation', [1031, 1200])])]
 )\n""", encoding='utf8')
     print(target, version)

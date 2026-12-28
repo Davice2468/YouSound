@@ -1,4 +1,4 @@
-﻿#define AppVersion "1.3.4"
+﻿#define AppVersion "1.3.5"
 
 [Setup]
 AppId=YouSound
@@ -14,7 +14,7 @@ MinVersion=10.0.17763
 OutputDir=dist
 OutputBaseFilename=YouSound-Setup
 SetupIconFile=build\YouSound.ico
-UninstallDisplayIcon={app}\unins000.exe
+UninstallDisplayIcon={app}\YouSound.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -44,9 +44,10 @@ Name: "localstartup"; Description: "{cm:LocalStartup}"; Components: local; Flags
 [Files]
 Source: "dist\YouSound.exe"; DestDir: "{app}"; Components: desktop; Flags: ignoreversion
 Source: "dist\YouSoundLocal.exe"; DestDir: "{app}"; Components: local; Flags: ignoreversion
+Source: "build\YouSound.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\YouSound"; Filename: "{app}\YouSound.exe"; WorkingDir: "{app}"; Components: desktop
+Name: "{group}\YouSound"; Filename: "{app}\YouSound.exe"; WorkingDir: "{app}"; IconFilename: "{app}\YouSound.ico"; AppUserModelID: "YouSound.Desktop.Player"; Components: desktop
 Name: "{group}\YouSound Local"; Filename: "{app}\YouSoundLocal.exe"; WorkingDir: "{app}"; Components: local
 Name: "{group}\{cm:OpenBrowser}"; Filename: "http://127.0.0.1:8765/"; IconFilename: "{app}\YouSoundLocal.exe"; Components: local
 

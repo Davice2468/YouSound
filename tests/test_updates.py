@@ -19,7 +19,7 @@ def check(data):
     response.json.return_value = data
     bridge = Bridge()
     try:
-        with patch.object(requests, 'get', return_value=response):
+        with patch.object(requests, 'get', return_value=response), patch('app.backend.VERSION', '1.3.4'):
             return bridge._latest_release()
     finally:
         bridge.pool.shutdown()
