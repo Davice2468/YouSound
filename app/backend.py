@@ -24,6 +24,7 @@ import struct
 import base64
 import contextlib
 import logging
+import hashlib
 from logging.handlers import RotatingFileHandler
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
@@ -31,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor, Future
 from urllib.parse import urlsplit, parse_qs
 from pathlib import Path
 from urllib.parse import quote
+from app.version import VERSION
 
 APP_NAME = "YouSound"
 # Distributor's registered Discord application, never an end-user setting.
@@ -349,6 +351,7 @@ class Bridge:
         self._download_lock = threading.RLock()
         self._hotkey_thread = None
         self._hotkey_thread_id = 0
+        self._update_lock = threading.Lock()
         try:
             self.settings = json.loads(SETTINGS.read_text(encoding='utf8'))
         except (OSError, ValueError):
@@ -400,6 +403,72 @@ class Bridge:
     def initial(self):
         return {'settings': self.settings, 'audioBase': self._audio_base,
                 'localAvailable': _local_available(), 'authenticated': AUTH.exists() or OAUTH.exists(), 'authMode': 'oauth' if OAUTH.exists() else ('browser' if AUTH.exists() else None)}
+
+    def check_update(self, task_id):
+        return self.async_call(task_id, 'check_update', self._latest_release)
+
+    def _latest_release(self):
+        import requests
+        response = requests.get('https://api.github.com/repos/Davice2468/YouSound/releases/latest',
+                                headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'YouSound/' + VERSION}, timeout=15)
+        response.raise_for_status()
+        release = response.json()
+        tag = str(release.get('tag_name', ''))
+        match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', tag)
+        if not match or release.get('draft') or release.get('prerelease'):
+            raise ValueError('Ungültige Release-Version.')
+        version = tuple(int(part) for part in match.groups())
+        current = tuple(int(part) for part in VERSION.split('.'))
+        assets = [asset for asset in release.get('assets', []) if asset.get('name') == 'YouSound-Setup.exe' and asset.get('state') == 'uploaded']
+        if len(assets) != 1:
+            raise ValueError('Installer im Release nicht gefunden.')
+        asset = assets[0]
+        expected = f'https://github.com/Davice2468/YouSound/releases/download/{tag}/YouSound-Setup.exe'
+        digest = str(asset.get('digest') or '')
+        size = asset.get('size')
+        if asset.get('browser_download_url') != expected or not re.fullmatch(r'sha256:[0-9a-f]{64}', digest) or type(size) is not int or not 0 < size <= 250_000_000:
+            raise ValueError('Ungültige Installer-Metadaten.')
+        return {'available': version > current, 'version': '.'.join(match.groups()),
+                'url': expected, 'digest': digest, 'size': size}
+
+    def install_update(self, task_id):
+        def run():
+            if os.name != 'nt' or not getattr(sys, 'frozen', False):
+                raise RuntimeError('Das Update ist nur in der installierten Windows-App verfügbar.')
+            if not self._update_lock.acquire(blocking=False):
+                raise RuntimeError('Ein Update wird bereits vorbereitet.')
+            try:
+                import requests
+                release = self._latest_release()
+                if not release['available']:
+                    raise ValueError('Es ist kein neueres Update verfügbar.')
+                directory = Path(tempfile.mkdtemp(prefix='YouSound-update-'))
+                target = directory / 'YouSound-Setup.exe'
+                try:
+                    digest = hashlib.sha256()
+                    size = 0
+                    with requests.get(release['url'], stream=True, timeout=(15, 60)) as response:
+                        response.raise_for_status()
+                        final = urlsplit(response.url)
+                        if final.scheme != 'https' or final.hostname not in ('github.com', 'release-assets.githubusercontent.com'):
+                            raise ValueError('Unerwartete Download-Adresse.')
+                        with target.open('wb') as stream:
+                            for chunk in response.iter_content(128 * 1024):
+                                size += len(chunk)
+                                if size > release['size']:
+                                    raise ValueError('Der Download ist größer als erwartet.')
+                                digest.update(chunk)
+                                stream.write(chunk)
+                    if size != release['size'] or 'sha256:' + digest.hexdigest() != release['digest']:
+                        raise ValueError('Der heruntergeladene Installer konnte nicht überprüft werden.')
+                    subprocess.Popen([str(target)])
+                except Exception:
+                    shutil.rmtree(directory, ignore_errors=True)
+                    raise
+                return {'started': True}
+            finally:
+                self._update_lock.release()
+        return self.async_call(task_id, 'install_update', run, write=True)
 
     def auth_status(self, task_id):
         """Verify a saved session remotely instead of trusting file existence."""
@@ -1204,7 +1273,7 @@ class Bridge:
 SERVER_HOST = '127.0.0.1'
 SERVER_PORT = 8765
 SERVER_METHODS = {
-    'initial', 'auth_status', 'save_settings', 'log_client_issue', 'open_log_folder', 'search', 'home', 'recommendations',
+    'initial', 'auth_status', 'save_settings', 'log_client_issue', 'open_log_folder', 'check_update', 'install_update', 'search', 'home', 'recommendations',
     'playlists', 'playlist', 'rate_song', 'liked_song_ids', 'discord_configuration', 'create_playlist', 'rename_playlist',
     'delete_playlist', 'add_playlist_track', 'remove_playlist_track', 'reorder',
     'browser_login', 'cancel_browser_login', 'oauth_login', 'import_auth', 'logout',
@@ -1563,8 +1632,10 @@ def main():
             for attribute, value in ((20, 1), (34, 0x171110), (35, 0x171110), (36, 0xEEE5E6)):
                 setting = c_int(value)
                 windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, byref(setting), sizeof(setting))
+        icon = WEB / 'YouSound.ico'
         webview.start(style_native_titlebar, gui='edgechromium', private_mode=False,
-                      storage_path=str(APP_DIR / 'webview'), debug=False)
+                      storage_path=str(APP_DIR / 'webview'), debug=False,
+                      icon=str(icon) if icon.is_file() else None)
     finally:
         audio_server.shutdown()
         audio_server.server_close()

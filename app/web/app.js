@@ -1218,6 +1218,7 @@ function showSettings(focusSelector){
    <section class="field"><h3>Songtexte</h3><button class="option" id="glowOption" aria-pressed="${state.settings.lyricGlow!==false}">${state.settings.lyricGlow!==false?'Leuchteffekt aktiviert':'Leuchteffekt aus'}</button></section>
    <section class="field"><h3>Android Auto · Testansicht</h3><p>Interaktive 9-Zoll-Vorschau mit großen Touchflächen, scrollbaren Playlists und optionaler Lyrics-Ansicht im Standmodus. Dies ist noch keine Android-App.</p><button type="button" class="option" id="openCarPreview">9-Zoll-Vorschau öffnen</button></section>
    <section class="field"><h3>Fehlerdiagnose</h3><p>Technische Meldungen werden im internen Protokoll gespeichert. Es enthält keine vollständigen Stream-URLs oder Anmeldedaten.</p><button class="option" id="openDiagnosticLog">Protokollordner öffnen</button></section>
+   <section class="field"><h3>Updates</h3><button class="option" id="checkUpdates">Nach Updates suchen</button><p id="updateCheckStatus" role="status"></p></section>
    <section class="field"><h3>Navigation und Player</h3><div class="settings-actions"><button class="option" id="sidebarVisibilityOption" aria-pressed="${state.settings.sidebarVisible!==false}">Seitenleiste: ${state.settings.sidebarVisible===false?'Ausgeblendet':'Sichtbar'}</button><button class="option" id="splitArrowOption" aria-pressed="${state.settings.splitViewArrow===true}">Splitview-Pfeil: ${state.settings.splitViewArrow?'An':'Aus'}</button></div></section>
    <section class="field"><h3>Komfortfunktionen</h3><div class="settings-actions"><button class="option" id="autoQueueOption">Automatische Warteschlange: ${state.settings.autoQueue===false?'Aus':'An'}</button><button class="option" id="visualizerOption">Visualisierung: ${state.settings.visualizer===false?'Aus':'An'}</button><button class="option" id="globalShortcuts">Globale Tastenkürzel: ${state.settings.globalShortcuts?'An':'Aus'}</button><button class="option" id="miniPlayer" ${browserMode?'hidden':''}>Mini-Player öffnen</button></div><p>Globale Kürzel: Strg+Alt+Leertaste sowie Strg+Alt+Pfeiltasten.</p></section>
    <section class="field"><h3>Discord Rich Presence</h3><button class="option" id="discordOption">${state.settings.discordEnabled?'Deaktivieren':'Aktivieren'}</button><p id="discordStatus">YouSound prüft die hinterlegte Discord-Anwendung …</p></section>
@@ -1240,6 +1241,16 @@ function showSettings(focusSelector){
  $('#priorityOption').onclick=()=>{state.settings.priorityEnabled=!state.settings.priorityEnabled;renderPriorities();refresh('#priorityOption')};
  $('#openCarPreview').onclick=()=>showCarPreview();
  $('#openDiagnosticLog').onclick=()=>Promise.resolve(api('open_log_folder')).catch(err=>{logIssue('open-log-folder',err);toast('Protokollordner konnte nicht geöffnet werden.')});
+ $('#checkUpdates').onclick=async()=>{
+   const status=$('#updateCheckStatus');
+   status.textContent='Suche nach Updates …';
+   try{
+     updateDismissed=false;
+     const release=await makeRequest('check_update');
+     status.textContent=release.available?`Version ${release.version} ist verfügbar.`:'YouSound ist aktuell.';
+     if(release.available)showUpdateNotice(release);
+   }catch(error){status.textContent='Die Suche ist fehlgeschlagen. Bitte später erneut versuchen.';logIssue('update-check',error,'')}
+ };
  $('#historySyncOption').onclick=()=>{state.settings.historySync=state.settings.historySync===false;refresh('#historySyncOption')};
  $('#animationOption').onclick=()=>{state.settings.animations=state.settings.animations===false;refresh('#animationOption')};
  $('#glowOption').onclick=()=>{state.settings.lyricGlow=state.settings.lyricGlow===false;refresh('#glowOption')};
@@ -1725,6 +1736,33 @@ async function start(){
  }
 }
 let started=false;
-function startOnce(){if(started)return;started=true;start()}
+let updateDismissed=false;
+function showUpdateNotice(release){
+ $('#updateTitle').textContent=`YouSound ${release.version} ist verfügbar`;
+ $('#updateMessage').textContent='Der Installer wird nach deiner Bestätigung von GitHub geladen und geöffnet.';
+ $('#updateNotice').hidden=false;
+}
+async function checkForUpdates(){
+ try{
+   const release=await makeRequest('check_update');
+   if(!release.available||updateDismissed)return;
+   showUpdateNotice(release);
+ }catch(error){logIssue('update-check',error,'')}
+}
+$('#updateLater').onclick=()=>{updateDismissed=true;$('#updateNotice').hidden=true};
+$('#updateInstall').onclick=async()=>{
+ const button=$('#updateInstall');
+ button.disabled=true;
+ $('#updateMessage').textContent='Update wird heruntergeladen und überprüft …';
+ try{
+   await makeRequest('install_update');
+   $('#updateNotice').hidden=true;
+   toast('Der Installer wurde geöffnet.');
+ }catch(error){
+   logIssue('update-install',error,'');
+   $('#updateMessage').textContent='Das Update konnte nicht gestartet werden. Bitte versuche es erneut.';
+ }finally{button.disabled=false}
+};
+function startOnce(){if(started)return;started=true;start();checkForUpdates();setInterval(checkForUpdates,6*60*60*1000)}
 window.addEventListener('pywebviewready',startOnce);
 if(browserMode||window.pywebview?.api)startOnce();

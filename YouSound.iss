@@ -1,4 +1,4 @@
-﻿#define AppVersion "1.3.3"
+﻿#define AppVersion "1.3.4"
 
 [Setup]
 AppId=YouSound
@@ -25,6 +25,10 @@ RestartApplications=no
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Messages]
+german.NoUninstallWarning=Folgende bisher installierte Komponenten sind nicht mehr ausgewählt und werden entfernt:%n%n%1%n%nMöchtest du fortfahren?
+english.NoUninstallWarning=The following previously installed components are no longer selected and will be removed:%n%n%1%n%nDo you want to continue?
+
 [Types]
 Name: "desktop"; Description: "{cm:DesktopOnly}"
 Name: "local"; Description: "{cm:LocalOnly}"
@@ -49,6 +53,7 @@ Name: "{group}\{cm:OpenBrowser}"; Filename: "http://127.0.0.1:8765/"; IconFilena
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "YouSoundLocal"; ValueData: """{app}\YouSoundLocal.exe"""; Components: local; Tasks: localstartup; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "YouSoundLocal"; Components: not local; Flags: deletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "YouSoundLocal"; Components: local; Tasks: not localstartup; Flags: deletevalue
 
 [InstallDelete]
 Type: files; Name: "{app}\YouSound.exe"; Components: not desktop
@@ -65,6 +70,38 @@ Filename: "{app}\YouSoundLocal.exe"; Description: "{cm:LaunchProgram,YouSound Lo
 Type: files; Name: "{group}\{cm:OpenBrowser}.url"
 
 [Code]
+var
+  MaintenancePage: TInputOptionWizardPage;
+  ExistingInstallDir: String;
+
+procedure InitializeWizard;
+begin
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\YouSound_is1', 'Inno Setup: App Path', ExistingInstallDir)
+     and FileExists(AddBackslash(ExistingInstallDir) + 'unins000.exe') then begin
+    MaintenancePage := CreateInputOptionPage(wpWelcome,
+      ExpandConstant('{cm:MaintenanceTitle}'), ExpandConstant('{cm:MaintenancePrompt}'), '', True, False);
+    MaintenancePage.Add(ExpandConstant('{cm:MaintenanceUpdate}'));
+    MaintenancePage.Add(ExpandConstant('{cm:MaintenanceRemove}'));
+    MaintenancePage.SelectedValueIndex := 0;
+  end;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := True;
+  if Assigned(MaintenancePage) then begin
+    if (CurPageID = MaintenancePage.ID) and (MaintenancePage.SelectedValueIndex = 1) then begin
+      Result := False;
+      if Exec(AddBackslash(ExistingInstallDir) + 'unins000.exe', '', '', SW_SHOWNORMAL, ewNoWait, ResultCode) then
+        WizardForm.Close
+      else
+        MsgBox(ExpandConstant('{cm:MaintenanceError}'), mbError, MB_OK);
+    end;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   RunCommand: String;
@@ -86,3 +123,13 @@ english.LocalOnly=Browser service only (YouSound Local)
 english.BothModes=Desktop app and browser service
 english.LocalStartup=Start YouSound Local when signing in to Windows
 english.OpenBrowser=Open YouSound in browser
+german.MaintenanceTitle=YouSound verwalten
+german.MaintenancePrompt=YouSound ist bereits installiert. Was möchtest du tun?
+german.MaintenanceUpdate=Aktualisieren oder Komponenten ändern
+german.MaintenanceRemove=YouSound deinstallieren
+german.MaintenanceError=Die Deinstallation konnte nicht gestartet werden.
+english.MaintenanceTitle=Manage YouSound
+english.MaintenancePrompt=YouSound is already installed. What would you like to do?
+english.MaintenanceUpdate=Update or change components
+english.MaintenanceRemove=Uninstall YouSound
+english.MaintenanceError=The uninstaller could not be started.

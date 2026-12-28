@@ -14,17 +14,17 @@ if '--icon' in sys.argv:
     image.save(target, sizes=[(16,16), (24,24), (32,32), (48,48), (64,64), (128,128), (256,256)])
     version = Path('build/YouSound.version')
     version.write_text("""VSVersionInfo(
-  ffi=FixedFileInfo(filevers=(1, 3, 3, 0), prodvers=(1, 3, 3, 0),
+  ffi=FixedFileInfo(filevers=(1, 3, 4, 0), prodvers=(1, 3, 4, 0),
     mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040704B0', [
     StringStruct('CompanyName', 'YouSound'),
     StringStruct('FileDescription', 'YouSound für Windows'),
-    StringStruct('FileVersion', '1.3.3'),
+    StringStruct('FileVersion', '1.3.4'),
     StringStruct('InternalName', 'YouSound'),
     StringStruct('LegalCopyright', 'Copyright © 2026 YouSound'),
     StringStruct('OriginalFilename', 'YouSound.exe'),
     StringStruct('ProductName', 'YouSound'),
-    StringStruct('ProductVersion', '1.3.3')
+    StringStruct('ProductVersion', '1.3.4')
   ])]), VarFileInfo([VarStruct('Translation', [1031, 1200])])]
 )\n""", encoding='utf8')
     print(target, version)
@@ -59,7 +59,7 @@ page.feed(Path('app/web/index.html').read_text(encoding='utf8'))
 assert not page.open_dialog and page.dialogs == {'modal'}
 
 files = ['.package.py', 'main.pyw', 'start.bat', 'build_exe.bat', 'build_windows.py', 'README.md', 'requirements.txt', 'YouSound.iss',
-         'app/__init__.py', 'app/backend.py', 'app/browser_login.py',
+         'app/__init__.py', 'app/backend.py', 'app/browser_login.py', 'app/version.py',
          'app/web/cover-placeholder.svg', 'app/web/index.html', 'app/web/style.css', 'app/web/app.js', 'app/web/ui.js',
          'app/web/aurora-logo.png', 'app/web/android-auto-preview.html', 'app/web/virtual-list.js', 'app/web/playback-logic.js']
 files.extend(path.as_posix() for path in sorted(Path('tests').glob('test_*.py')))

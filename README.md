@@ -1,10 +1,14 @@
-# YouSound 1.3.3 für Windows
+# YouSound 1.3.4 für Windows
 
 Eigenständiger Desktop-Client für YouTube Music mit lokaler Oberfläche, Bibliothek, Wiedergabewarteschlange und Songtexten.
 
 Die Suche, Empfehlungen und Bibliothek verwenden die YouTube-Music-Schnittstelle über ytmusicapi 1.12.5. Diese Bibliothek nutzt die YouTube-Music-Webschnittstelle. Für die persönliche Bibliothek, den Kontoverlauf und die Playlist-Verwaltung ist eine gültige Anmeldung erforderlich.
 
 ## Windows-Installation
+
+YouSound sucht beim Start und danach alle sechs Stunden nach neuen GitHub-Releases. Ein Hinweis bietet die Installation oder „Später“ an. Unter „Einstellungen → Updates“ kann die Suche auch manuell gestartet werden. Nach der Zustimmung lädt YouSound den Installer und überprüft dessen Größe und SHA-256-Prüfsumme gegen die Release-Daten, bevor es ihn öffnet.
+
+Ein erneut gestarteter Installer erkennt die vorhandene Installation. Dort kannst du YouSound aktualisieren, zwischen Desktop-App und Browser-Dienst wählen oder die Deinstallation starten. Die vorherige Komponentenauswahl wird beim Update vorausgewählt.
 
 Lade `YouSound-Setup.exe` aus den GitHub Releases und öffne das Setup. Wähle **Nur Desktop-App**, **Nur Browser-Dienst (YouSound Local)** oder **Desktop-App und Browser-Dienst**. Das Setup installiert YouSound für das aktuelle Windows-Konto und legt Startmenüeinträge an. Die Deinstallation erfolgt über Windows unter **Einstellungen → Apps → Installierte Apps**. Einstellungen und Offline-Bibliothek liegen getrennt vom Installationsverzeichnis.
 

@@ -592,3 +592,7 @@ body.reduce-motion button, body.reduce-motion .track { scale: none !important; }
   .player-right button, .playing #likeBtn, .playing #dislikeBtn { width: 27px; flex-basis: 27px; }
   .controls { gap: 1px; }
 }
+.update-notice{position:fixed;z-index:18;right:20px;bottom:90px;width:min(420px,calc(100vw - 40px));padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+.update-notice[hidden]{display:none}
+.update-notice p{font-size:13px;color:var(--muted);line-height:1.45;margin:7px 0 15px}
+.update-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
